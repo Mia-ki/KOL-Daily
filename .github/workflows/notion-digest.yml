@@ -1,0 +1,52 @@
+# Daily AI KOL digest → Notion (runs in GitHub cloud; works when your Mac is asleep).
+#
+# Schedule: 23:00 UTC daily ≈ 07:00 HKT next calendar morning (Hong Kong has no DST).
+# GitHub cron can drift by a few minutes; see https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows#schedule
+#
+# Required repo secrets (Settings → Secrets and variables → Actions):
+#   NOTION_API_KEY
+#   NOTION_DATABASE_ID
+#
+# After this works, remove the local macOS crontab line for follow-builders to avoid duplicate rows.
+
+name: Notion AI KOL digest
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: .cursor/skills/follow-builders/scripts/package-lock.json
+
+      - name: Install script dependencies
+        working-directory: .cursor/skills/follow-builders/scripts
+        run: npm install
+
+      - name: Write Notion env for deliver-notion.js
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: |
+          mkdir -p "$HOME/.follow-builders"
+          {
+            echo "NOTION_API_KEY=$NOTION_API_KEY"
+            echo "NOTION_DATABASE_ID=$NOTION_DATABASE_ID"
+          } > "$HOME/.follow-builders/.env"
+
+      - name: Fetch feed, render digest, insert Notion row
+        working-directory: .cursor/skills/follow-builders/scripts
+        run: |
+          node prepare-digest.js > /tmp/fb-prepare.json
+          node render-digest.js --file /tmp/fb-prepare.json > /tmp/fb-digest.txt
+          node deliver-notion.js --file /tmp/fb-digest.txt --meta-file /tmp/fb-prepare.json
