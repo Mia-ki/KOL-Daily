@@ -26,8 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: .cursor/skills/follow-builders/scripts/package-lock.json
 
       - name: Install script dependencies
         working-directory: .cursor/skills/follow-builders/scripts
