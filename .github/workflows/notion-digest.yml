@@ -26,6 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          # Lockfile lives under scripts/, not repo root — without this, setup-node/npm cache
+          # can fail with "Some specified paths were not resolved, unable to cache dependencies."
+          cache: npm
+          cache-dependency-path: .cursor/skills/follow-builders/scripts/package-lock.json
 
       - name: Install script dependencies
         working-directory: .cursor/skills/follow-builders/scripts
